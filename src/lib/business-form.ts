@@ -46,5 +46,6 @@ export function configFromForm(fd: FormData, current: BusinessConfig): BusinessC
     instagram ? { type: "instagram", url: instagram } : null,
     website ? { type: "website", url: website } : null,
   ].filter((s): s is { type: string; url: string } => !!s);
-  return { ...current, ...rest, companyLogoUrl: rest.companyLogoUrl || null, voucherImageUrl: rest.voucherImageUrl || null, socialLinks };
+  const reviewAppLink = rest.reviewLink === current.reviewLink ? current.reviewAppLink : "";
+  return { ...current, ...rest, reviewAppLink, companyLogoUrl: rest.companyLogoUrl || null, voucherImageUrl: rest.voucherImageUrl || null, socialLinks };
 }

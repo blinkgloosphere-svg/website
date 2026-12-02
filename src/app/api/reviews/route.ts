@@ -87,6 +87,12 @@ export async function POST(req: Request) {
   if (!earlier && throttled(`${input.businessId}:${ip}`)) return NextResponse.json({ error: "Please wait a moment before trying again." }, { status: 429 });
 
   const rating = earlier?.rating ?? (input.rating as 1 | 2 | 3 | 4 | 5);
+
+  // Written feedback on a low rating needs a name and phone number, so the business can follow up.
+  const writing = !!input.message.trim() || photos.length > 0;
+  if (rating <= 3 && writing && (!input.name.trim() || input.email.replace(/\D/g, "").length < 8)) {
+    return NextResponse.json({ error: "Please add your name and phone number." }, { status: 400 });
+  }
   let saved = true;
   let reviewId: string | null = null;
   let photoCount = 0;

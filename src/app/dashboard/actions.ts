@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireOwnerBusiness } from "@/lib/auth";
 import { configFromForm } from "@/lib/business-form";
+import { withReviewAppLink } from "@/lib/review-app-link";
 import { getRepo, ReadOnlyError } from "@/lib/data";
 import type { ActionResult } from "@/app/admin/actions";
 import type { UploadResult } from "@/lib/upload-image";
@@ -14,7 +15,7 @@ export async function saveMyPageAction(_: ActionResult | null, fd: FormData): Pr
   try {
     const repo = await getRepo();
     await repo.updateBusiness(business.id, {
-      config: configFromForm(fd, business.config),
+      config: await withReviewAppLink(configFromForm(fd, business.config)),
       sendEmailNotifications: fd.get("sendEmailNotifications") === "on",
     });
     revalidatePath("/dashboard");

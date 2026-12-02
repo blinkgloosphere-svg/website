@@ -59,6 +59,22 @@ function loadImage(file: File): Promise<HTMLImageElement> {
  * The customer flow. Pick stars; 4 to 5 opens the Google review page, 1 to 3
  * asks for private feedback. With gating off, every rating goes to Google.
  */
+/** Quick picks for low-rating feedback, so customers don't have to type. */
+const FEEDBACK_TEMPLATES = [
+  "Waited too long",
+  "Staff were unfriendly",
+  "Quality was below expectations",
+  "My order or booking was wrong",
+  "Place was not clean",
+  "Not worth the price",
+];
+
+/** At least 8 digits; spaces, dashes, brackets and a leading + are fine. */
+function validPhone(v: string) {
+  const t = v.trim();
+  return /^\+?[\d\s()-]+$/.test(t) && t.replace(/\D/g, "").length >= 8 && t.replace(/\D/g, "").length <= 15;
+}
+
 export function ReviewFlow({ businessId, config, gatingEnabled }: Props) {
   const [step, setStep] = useState<Step>("rate");
   const [rating, setRating] = useState<Rating | null>(null);
@@ -67,6 +83,7 @@ export function ReviewFlow({ businessId, config, gatingEnabled }: Props) {
   const [name, setName] = useState("");
   const [contact, setContact] = useState("");
   const [message, setMessage] = useState("");
+  const [reasons, setReasons] = useState<string[]>([]);
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [adding, setAdding] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -79,6 +96,11 @@ export function ReviewFlow({ businessId, config, gatingEnabled }: Props) {
     photosRef.current = photos;
   }, [photos]);
   useEffect(() => () => photosRef.current.forEach((p) => URL.revokeObjectURL(p.url)), []);
+
+  // Google's own "write a review" link opens the Google Maps app when it's installed (where the
+  // customer is already signed in); the classic link opens the browser and often asks to sign in.
+  const googleLink = config.reviewAppLink || config.reviewLink;
+  const ready = !!name.trim() && validPhone(contact) && (reasons.length > 0 || message.trim().length >= 3);
 
   /** A low rating is saved on tap; this resolves to its id so the written feedback can be added to it. */
   const tapSave = useRef<Promise<string | null> | null>(null);
@@ -112,16 +134,11 @@ export function ReviewFlow({ businessId, config, gatingEnabled }: Props) {
     setRating(r);
     const positive = !gatingEnabled || r >= 4;
     if (positive) {
-      setBusy(true);
       setError(null);
-      try {
-        await submit({ rating: r, initialClick: first });
-      } catch {
-        /* The Google page still opens; the review is the customer's goal. */
-      } finally {
-        setBusy(false);
-      }
-      if (config.reviewLink) window.open(config.reviewLink, "_blank", "noopener");
+      // Open Google first, while the tap still counts as the customer's action: phones block
+      // pop-ups opened after a network wait. The rating is saved in the background.
+      if (googleLink) window.open(googleLink, "_blank", "noopener");
+      submit({ rating: r, initialClick: first }).catch(() => null);
       setStep("positive");
     } else {
       // Record the low rating now, even if the customer leaves without writing anything.
@@ -163,11 +180,15 @@ export function ReviewFlow({ businessId, config, gatingEnabled }: Props) {
   async function sendFeedback(e: React.FormEvent) {
     e.preventDefault();
     if (!rating) return;
+    const fullMessage = [reasons.join(". "), message.trim()].filter(Boolean).join("\n\n");
+    if (!name.trim()) return setError("Please enter your name.");
+    if (!validPhone(contact)) return setError("Please enter a valid phone number.");
+    if (!fullMessage) return setError("Pick what went wrong, or tell us in a few words.");
     setBusy(true);
     setError(null);
     try {
       const reviewId = (await tapSave.current) ?? undefined;
-      await submit({ rating, initialClick: initial, name, email: contact, message, reviewId }, photos);
+      await submit({ rating, initialClick: initial, name: name.trim(), email: contact.trim(), message: fullMessage, reviewId }, photos);
       setStep("done");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not send.");
@@ -221,8 +242,8 @@ export function ReviewFlow({ businessId, config, gatingEnabled }: Props) {
       <Card>
         <h1 className="text-[28px] font-semibold leading-tight tracking-tight">{config.positiveHeadline}</h1>
         <p className="mt-3 text-[15px] text-white/60">{config.positiveSubhead}</p>
-        {config.reviewLink ? (
-          <a href={config.reviewLink} target="_blank" rel="noopener" className="btn btn-brand btn-lg mt-6 w-full">
+        {googleLink ? (
+          <a href={googleLink} target="_blank" rel="noopener" className="btn btn-brand btn-lg mt-6 w-full">
             Open Google review page
           </a>
         ) : null}
@@ -240,13 +261,49 @@ export function ReviewFlow({ businessId, config, gatingEnabled }: Props) {
         <h1 className="text-[28px] font-semibold leading-tight tracking-tight">{config.negativeHeadline}</h1>
         <p className="mt-3 text-[15px] text-white/60">{config.negativeSubhead}</p>
         <form onSubmit={sendFeedback} className="mt-6 space-y-3 text-left">
-          <input className="input border-white/15 bg-white/5 text-white placeholder:text-white/40" placeholder="Your name (optional)" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
-          <input className="input border-white/15 bg-white/5 text-white placeholder:text-white/40" placeholder="Email or phone (optional)" value={contact} onChange={(e) => setContact(e.target.value)} />
-          <textarea
-            className="textarea min-h-36 border-white/15 bg-white/5 text-white placeholder:text-white/40"
-            placeholder="Tell us what happened…"
+          <input
+            className="input border-white/15 bg-white/5 text-white placeholder:text-white/40"
+            placeholder="Your name"
+            aria-label="Your name"
             required
-            minLength={3}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            autoComplete="name"
+          />
+          <input
+            className="input border-white/15 bg-white/5 text-white placeholder:text-white/40"
+            placeholder="Phone number"
+            aria-label="Phone number"
+            type="tel"
+            inputMode="tel"
+            required
+            value={contact}
+            onChange={(e) => setContact(e.target.value)}
+            autoComplete="tel"
+          />
+          <div>
+            <p className="mb-2 text-sm text-white/60">What went wrong? Tap all that apply.</p>
+            <div className="flex flex-wrap gap-2">
+              {FEEDBACK_TEMPLATES.map((t) => {
+                const on = reasons.includes(t);
+                return (
+                  <button
+                    key={t}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => setReasons((cur) => (on ? cur.filter((x) => x !== t) : [...cur, t]))}
+                    className={`rounded-full border px-3.5 py-2 text-sm transition-colors ${on ? "border-[#F5B400] bg-[#F5B400] font-medium text-[#16171a]" : "border-white/20 bg-white/5 text-white/80 hover:border-white/40"}`}
+                  >
+                    {t}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <textarea
+            className="textarea min-h-28 border-white/15 bg-white/5 text-white placeholder:text-white/40"
+            placeholder={reasons.length ? "Anything else? (optional)" : "Or tell us what happened…"}
+            aria-label="Your feedback"
             value={message}
             onChange={(e) => setMessage(e.target.value)}
           />
@@ -297,10 +354,11 @@ export function ReviewFlow({ businessId, config, gatingEnabled }: Props) {
             <p className="mt-2 text-xs text-white/40">Optional. Up to {MAX_PHOTOS} photos, only seen by the business.</p>
           </div>
           {error ? <p className="text-sm text-red-300">{error}</p> : null}
-          <button type="submit" disabled={busy || adding} className="btn btn-brand btn-lg w-full">
+          <button type="submit" disabled={busy || adding || !ready} className="btn btn-brand btn-lg w-full disabled:opacity-50">
             {busy ? <Loader className="size-4 animate-spin" /> : null}
             Send feedback
           </button>
+          {!ready ? <p className="text-center text-xs text-white/40">Add your name and phone number so the team can get back to you.</p> : null}
         </form>
       </Card>
     );
@@ -311,10 +369,10 @@ export function ReviewFlow({ businessId, config, gatingEnabled }: Props) {
       <h1 className="text-[28px] font-semibold leading-tight tracking-tight">Thank you</h1>
       <p className="mt-3 text-[15px] text-white/60">{config.feedbackSuccessText}</p>
       {/* Low ratings stay private by default; a customer who still wants to post publicly can. */}
-      {config.reviewLink ? (
+      {googleLink ? (
         <div className="mt-7 flex flex-col items-center">
           <a
-            href={config.reviewLink}
+            href={googleLink}
             target="_blank"
             rel="noopener"
             aria-label="Continue to Google"

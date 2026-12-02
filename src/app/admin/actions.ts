@@ -8,6 +8,7 @@ import { getRepo, ReadOnlyError } from "@/lib/data";
 import { addMonths } from "@/lib/format";
 import type { LeadStatus } from "@/lib/types";
 import { configFromForm } from "@/lib/business-form";
+import { withReviewAppLink } from "@/lib/review-app-link";
 import type { UploadResult } from "@/lib/upload-image";
 
 export type ActionResult = { ok: true; message?: string } | { ok: false; error: string };
@@ -33,7 +34,7 @@ export async function createBusinessAction(_: ActionResult | null, fd: FormData)
       name,
       ownerEmail,
       linkExpiresAt: addMonths(new Date(), months).toISOString(),
-      config: { companyName: name, reviewLink },
+      config: await withReviewAppLink({ companyName: name, reviewLink }),
     });
     // The business and login exist from here on. A failed email must not look like a failed
     // signup, or the admin tries again and ends up with a duplicate.
@@ -70,7 +71,7 @@ export async function updateBusinessAction(id: string, _: ActionResult | null, f
       sendEmailNotifications: bool(fd, "sendEmailNotifications"),
       gatingEnabled: bool(fd, "gatingEnabled"),
       linkExpiresAt: expiry ? new Date(`${expiry}T23:59:59+08:00`).toISOString() : null,
-      config: configFromForm(fd, current.config),
+      config: await withReviewAppLink(configFromForm(fd, current.config)),
     });
     revalidatePath(`/admin/businesses/${id}`);
     revalidatePath(`/r/${id}`);

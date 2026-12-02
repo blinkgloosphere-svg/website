@@ -114,6 +114,21 @@ export async function placeDetails(placeId: string, session?: string): Promise<P
 }
 
 /**
+ * Google's own "write a review" link for a place. On phones it opens the Google
+ * Maps app (already signed in) instead of a browser sign-in page.
+ */
+export async function writeReviewUri(placeId: string): Promise<string | null> {
+  if (!placesConfigured()) return null;
+  const res = await fetch(`https://places.googleapis.com/v1/places/${encodeURIComponent(placeId)}`, {
+    headers: { "X-Goog-Api-Key": KEY, "X-Goog-FieldMask": "googleMapsLinks" },
+    cache: "no-store",
+  });
+  if (!res.ok) return null;
+  const p = (await res.json()) as { googleMapsLinks?: { writeAReviewUri?: string } };
+  return p.googleMapsLinks?.writeAReviewUri ?? null;
+}
+
+/**
  * How many 5-star reviews are needed to lift `current` (over `count` reviews)
  * to `target`. Returns 0 when already there, null when impossible (target >= 5).
  */

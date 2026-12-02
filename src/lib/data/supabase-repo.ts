@@ -33,6 +33,7 @@ export function defaultConfig(name: string): BusinessConfig {
     negativeSubhead: "Please let us know what we can do to improve.",
     feedbackSuccessText: "Thank you. Your feedback has been sent to the team.",
     reviewLink: "",
+    reviewAppLink: "",
     socialLinks: [],
   };
 }
@@ -57,6 +58,7 @@ function parseConfig(json: Json, name: string): BusinessConfig {
     negativeSubhead: str(json.negativeSubhead, d.negativeSubhead),
     feedbackSuccessText: str(json.feedbackSuccessText, d.feedbackSuccessText),
     reviewLink: str(json.reviewLink),
+    reviewAppLink: str(json.reviewAppLink),
     socialLinks: parseSocialLinks(json.socialLinks),
   };
 }

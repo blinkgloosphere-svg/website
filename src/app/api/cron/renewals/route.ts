@@ -20,5 +20,7 @@ export async function GET(req: Request) {
   });
   let sent = 0;
   if (!dryRun) for (const b of due) if (await sendRenewalEmail(b, "reminder")) sent++;
-  return NextResponse.json({ dryRun, windowStart: new Date(start).toISOString(), due: due.map((b) => b.name), sent });
+  // Daily catch-up: Google "write a review" app links for any business still missing one.
+  const reviewLinks = dryRun ? null : await import("@/lib/review-app-link").then((m) => m.backfillReviewAppLinks(30)).catch(() => null);
+  return NextResponse.json({ reviewLinks, dryRun, windowStart: new Date(start).toISOString(), due: due.map((b) => b.name), sent });
 }

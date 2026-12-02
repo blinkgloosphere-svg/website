@@ -17,6 +17,8 @@ export type BusinessConfig = {
   negativeSubhead: string;
   feedbackSuccessText: string;
   reviewLink: string;
+  /** Google's own "write a review" link for this place (opens the Maps app on phones). Filled by the server. */
+  reviewAppLink: string;
   socialLinks: SocialLink[];
 };
 

@@ -8,6 +8,7 @@ const imageUrl = urlOrEmpty.or(z.string().regex(/^\/logos\//));
 export const configSchema = z.object({
   companyName: z.string().trim().min(1).max(120),
   companyLogoUrl: imageUrl,
+  logoBackground: z.string().trim().toLowerCase().regex(/^(|none|#[0-9a-f]{6})$/),
   voucherImageUrl: imageUrl,
   mainHeadline: z.string().trim().min(1).max(160),
   mainSubhead: z.string().trim().max(240),
@@ -27,6 +28,7 @@ export function configFromForm(fd: FormData, current: BusinessConfig): BusinessC
   const parsed = configSchema.parse({
     companyName: str(fd, "companyName"),
     companyLogoUrl: str(fd, "companyLogoUrl"),
+    logoBackground: str(fd, "logoBackground"),
     voucherImageUrl: str(fd, "voucherImageUrl"),
     mainHeadline: str(fd, "mainHeadline"),
     mainSubhead: str(fd, "mainSubhead"),
@@ -47,5 +49,7 @@ export function configFromForm(fd: FormData, current: BusinessConfig): BusinessC
     website ? { type: "website", url: website } : null,
   ].filter((s): s is { type: string; url: string } => !!s);
   const reviewAppLink = rest.reviewLink === current.reviewLink ? current.reviewAppLink : "";
-  return { ...current, ...rest, reviewAppLink, companyLogoUrl: rest.companyLogoUrl || null, voucherImageUrl: rest.voucherImageUrl || null, socialLinks };
+  // The edge colour belongs to the old logo; the save action works it out again for a new one.
+  const logoEdge = rest.companyLogoUrl === (current.companyLogoUrl ?? "") ? current.logoEdge : "";
+  return { ...current, ...rest, reviewAppLink, logoEdge, companyLogoUrl: rest.companyLogoUrl || null, voucherImageUrl: rest.voucherImageUrl || null, socialLinks };
 }

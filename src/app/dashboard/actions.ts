@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireOwnerBusiness } from "@/lib/auth";
 import { configFromForm } from "@/lib/business-form";
 import { withReviewAppLink } from "@/lib/review-app-link";
+import { withLogoEdge } from "@/lib/logo-color";
 import { getRepo, ReadOnlyError } from "@/lib/data";
 import type { ActionResult } from "@/app/admin/actions";
 import type { UploadResult } from "@/lib/upload-image";
@@ -15,7 +16,7 @@ export async function saveMyPageAction(_: ActionResult | null, fd: FormData): Pr
   try {
     const repo = await getRepo();
     await repo.updateBusiness(business.id, {
-      config: await withReviewAppLink(configFromForm(fd, business.config)),
+      config: await withLogoEdge(await withReviewAppLink(configFromForm(fd, business.config)), business.config.companyLogoUrl),
       sendEmailNotifications: fd.get("sendEmailNotifications") === "on",
     });
     revalidatePath("/dashboard");

@@ -1,3 +1,4 @@
+import { logoBackdrop } from "@/lib/logo-backdrop";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -36,7 +37,7 @@ export default async function ReviewPage({ params }: Props) {
             gatingEnabled={business.gatingEnabled}
           />
         ) : (
-          <ExpiredNotice businessName={business.config.companyName} logo={business.config.companyLogoUrl} />
+          <ExpiredNotice businessName={business.config.companyName} logo={business.config.companyLogoUrl} backdrop={logoBackdrop(business.config)} />
         )}
         <div className="mt-8 flex justify-center">
           <Link href="/" aria-label="Powered by Blink">

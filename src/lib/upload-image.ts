@@ -1,7 +1,7 @@
 import "server-only";
 import { createServiceClient } from "@/lib/supabase/server";
 
-export type UploadResult = { ok: true; url: string } | { ok: false; error: string };
+export type UploadResult = { ok: true; url: string; /** Logo edge colour, see logoEdgeColor. */ edge?: string } | { ok: false; error: string };
 
 const MAX_BYTES = 5 * 1024 * 1024;
 
@@ -15,9 +15,13 @@ export async function storeBusinessImage(businessId: string, kind: "logo" | "vou
     const ext = file.type === "image/svg+xml" ? "svg" : file.type.split("/")[1].replace("jpeg", "jpg");
     const path = `${businessId}/${kind}-${Date.now()}.${ext}`;
     const db = createServiceClient();
-    const { error } = await db.storage.from("logos").upload(path, Buffer.from(await file.arrayBuffer()), { contentType: file.type, upsert: true });
+    const bytes = Buffer.from(await file.arrayBuffer());
+    const { error } = await db.storage.from("logos").upload(path, bytes, { contentType: file.type, upsert: true });
     if (error) return { ok: false, error: error.message };
-    return { ok: true, url: db.storage.from("logos").getPublicUrl(path).data.publicUrl };
+    const url = db.storage.from("logos").getPublicUrl(path).data.publicUrl;
+    if (kind !== "logo") return { ok: true, url };
+    const { logoEdgeColor } = await import("@/lib/logo-color");
+    return { ok: true, url, edge: await logoEdgeColor(bytes).catch(() => "") };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "Upload failed." };
   }

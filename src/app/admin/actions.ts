@@ -9,6 +9,7 @@ import { addMonths } from "@/lib/format";
 import type { LeadStatus } from "@/lib/types";
 import { configFromForm } from "@/lib/business-form";
 import { withReviewAppLink } from "@/lib/review-app-link";
+import { withLogoEdge } from "@/lib/logo-color";
 import type { UploadResult } from "@/lib/upload-image";
 
 export type ActionResult = { ok: true; message?: string } | { ok: false; error: string };
@@ -71,7 +72,7 @@ export async function updateBusinessAction(id: string, _: ActionResult | null, f
       sendEmailNotifications: bool(fd, "sendEmailNotifications"),
       gatingEnabled: bool(fd, "gatingEnabled"),
       linkExpiresAt: expiry ? new Date(`${expiry}T23:59:59+08:00`).toISOString() : null,
-      config: await withReviewAppLink(configFromForm(fd, current.config)),
+      config: await withLogoEdge(await withReviewAppLink(configFromForm(fd, current.config)), current.config.companyLogoUrl),
     });
     revalidatePath(`/admin/businesses/${id}`);
     revalidatePath(`/r/${id}`);

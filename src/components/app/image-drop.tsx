@@ -12,10 +12,12 @@ type Props = {
   initial: string | null;
   disabled?: boolean;
   upload: (fd: FormData) => Promise<UploadResult>;
+  /** Called when the image is replaced or removed. */
+  onChange?: (url: string, edge: string) => void;
 };
 
 /** Drop an image (or tap to choose one); it uploads at once and its address is saved with the form. */
-export function ImageDrop({ name, label, hint, initial, disabled, upload }: Props) {
+export function ImageDrop({ name, label, hint, initial, disabled, upload, onChange }: Props) {
   const [url, setUrl] = useState(initial ?? "");
   const [busy, setBusy] = useState(false);
   const [over, setOver] = useState(false);
@@ -31,8 +33,10 @@ export function ImageDrop({ name, label, hint, initial, disabled, upload }: Prop
     fd.set("file", file);
     const res = await upload(fd).catch(() => ({ ok: false as const, error: "Upload failed. Please try again." }));
     setBusy(false);
-    if (res.ok) setUrl(res.url);
-    else setError(res.error);
+    if (res.ok) {
+      setUrl(res.url);
+      onChange?.(res.url, res.edge ?? "");
+    } else setError(res.error);
     if (input.current) input.current.value = "";
   }
 
@@ -89,6 +93,7 @@ export function ImageDrop({ name, label, hint, initial, disabled, upload }: Prop
               onClick={(e) => {
                 e.stopPropagation();
                 setUrl("");
+                onChange?.("", "");
               }}
               disabled={off}
               className="t-small mt-2 font-medium text-danger hover:underline"

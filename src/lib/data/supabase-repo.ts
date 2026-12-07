@@ -34,6 +34,8 @@ export function defaultConfig(name: string): BusinessConfig {
     feedbackSuccessText: "Thank you. Your feedback has been sent to the team.",
     reviewLink: "",
     reviewAppLink: "",
+    logoBackground: "",
+    logoEdge: "",
     socialLinks: [],
   };
 }
@@ -59,6 +61,8 @@ function parseConfig(json: Json, name: string): BusinessConfig {
     feedbackSuccessText: str(json.feedbackSuccessText, d.feedbackSuccessText),
     reviewLink: str(json.reviewLink),
     reviewAppLink: str(json.reviewAppLink),
+    logoBackground: str(json.logoBackground),
+    logoEdge: str(json.logoEdge),
     socialLinks: parseSocialLinks(json.socialLinks),
   };
 }

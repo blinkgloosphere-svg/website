@@ -75,6 +75,8 @@ export function normalizeBusiness(doc: ExportDoc): Business {
     feedbackSuccessText: str(c.feedbackSuccessText, "Thank you. Your feedback has been sent to the team."),
     reviewLink: str(c.reviewLink),
     reviewAppLink: str(c.reviewAppLink),
+    logoBackground: str(c.logoBackground),
+    logoEdge: str(c.logoEdge),
     socialLinks: socialLinks(c.socialLinks),
   };
   return {

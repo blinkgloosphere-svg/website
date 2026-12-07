@@ -19,6 +19,10 @@ export type BusinessConfig = {
   reviewLink: string;
   /** Google's own "write a review" link for this place (opens the Maps app on phones). Filled by the server. */
   reviewAppLink: string;
+  /** Box behind the logo: "" matches the logo's edge colour, "none" for no box, or a #rrggbb colour. */
+  logoBackground: string;
+  /** The logo's solid edge colour (#rrggbb), or "" when it has none. Filled by the server. */
+  logoEdge: string;
   socialLinks: SocialLink[];
 };
 

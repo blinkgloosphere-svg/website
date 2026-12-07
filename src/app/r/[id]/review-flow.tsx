@@ -1,5 +1,6 @@
 "use client";
 
+import { logoBackdrop } from "@/lib/logo-backdrop";
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { Facebook, Globe, Instagram, Loader } from "@/components/ui/icons";
@@ -403,14 +404,16 @@ function Card({ children }: { children: React.ReactNode }) {
 
 function Logo({ config }: { config: BusinessConfig }) {
   const name = <p className="mb-6 text-lg font-semibold">{config.companyName}</p>;
+  const backdrop = logoBackdrop(config);
   return config.companyLogoUrl ? (
     <SafeImage
       src={config.companyLogoUrl}
       alt={config.companyName}
       width={320}
       height={120}
-      className="h-auto max-h-24 w-auto max-w-[260px] object-contain"
-      wrapClassName="mx-auto mb-6 inline-flex max-w-full items-center justify-center rounded-2xl bg-white px-5 py-3"
+      className={`h-auto max-h-24 w-auto max-w-[260px] object-contain ${backdrop ? "" : "rounded-xl"}`}
+      wrapClassName={`mx-auto mb-6 inline-flex max-w-full items-center justify-center ${backdrop ? "rounded-2xl px-5 py-3" : ""}`}
+      wrapStyle={backdrop ? { backgroundColor: backdrop } : undefined}
       priority
       fallback={name}
     />
@@ -431,6 +434,7 @@ function SafeImage({
   height,
   className,
   wrapClassName,
+  wrapStyle,
   priority,
   fallback = null,
 }: {
@@ -440,13 +444,14 @@ function SafeImage({
   height: number;
   className: string;
   wrapClassName: string;
+  wrapStyle?: React.CSSProperties;
   priority?: boolean;
   fallback?: React.ReactNode;
 }) {
   const [failed, setFailed] = useState(false);
   if (failed) return <>{fallback}</>;
   return (
-    <div className={wrapClassName}>
+    <div className={wrapClassName} style={wrapStyle}>
       <Image
         src={src}
         unoptimized={src.startsWith("http")}

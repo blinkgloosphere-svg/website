@@ -2,12 +2,12 @@ import Image from "next/image";
 import { site, whatsappLink } from "@/lib/site";
 
 /** Shown instead of the rating screen when a subscription has ended or is paused. */
-export function ExpiredNotice({ businessName, logo }: { businessName: string; logo: string | null }) {
+export function ExpiredNotice({ businessName, logo, backdrop = "#ffffff" }: { businessName: string; logo: string | null; backdrop?: string | null }) {
   return (
     <section className="rounded-3xl border border-white/10 bg-white/[0.04] p-8 text-center backdrop-blur">
       {logo ? (
-        <div className="mx-auto mb-6 inline-flex items-center justify-center rounded-2xl bg-white px-5 py-3">
-          <Image src={logo} unoptimized={logo.startsWith("http")} alt={businessName} width={240} height={90} className="h-auto max-h-20 w-auto object-contain" />
+        <div className={`mx-auto mb-6 inline-flex items-center justify-center ${backdrop ? "rounded-2xl px-5 py-3" : ""}`} style={backdrop ? { backgroundColor: backdrop } : undefined}>
+          <Image src={logo} unoptimized={logo.startsWith("http")} alt={businessName} width={240} height={90} className={`h-auto max-h-20 w-auto object-contain ${backdrop ? "" : "rounded-xl"}`} />
         </div>
       ) : null}
       <h1 className="text-[26px] font-semibold leading-tight tracking-tight">This review page is paused</h1>

@@ -1,8 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import { Field } from "@/components/app/bits";
 import { ImageDrop } from "@/components/app/image-drop";
 import { ReviewLinkField } from "@/components/app/review-link-field";
+import { logoBackdrop } from "@/lib/logo-backdrop";
 import type { BusinessConfig } from "@/lib/types";
 import type { UploadResult } from "@/lib/upload-image";
 
@@ -16,6 +18,7 @@ type Props = {
 /** The review-page settings form, shared by the admin and the client dashboard. */
 export function ConfigFields({ config, disabled, uploadImage }: Props) {
   const social = (type: string) => config.socialLinks.find((s) => s.type === type)?.url ?? "";
+  const [logo, setLogo] = useState({ url: config.companyLogoUrl ?? "", edge: config.logoEdge });
   return (
     <div className="space-y-8">
       <fieldset className="space-y-4" disabled={disabled}>
@@ -31,6 +34,7 @@ export function ConfigFields({ config, disabled, uploadImage }: Props) {
             initial={config.companyLogoUrl}
             disabled={disabled}
             upload={(fd) => uploadImage("logo", fd)}
+            onChange={(url, edge) => setLogo({ url, edge })}
           />
           <ImageDrop
             name="voucherImageUrl"
@@ -41,6 +45,7 @@ export function ConfigFields({ config, disabled, uploadImage }: Props) {
             upload={(fd) => uploadImage("voucher", fd)}
           />
         </div>
+        <LogoBackground logoUrl={logo.url} edge={logo.edge} initial={config.logoBackground} />
         <ReviewLinkField initial={config.reviewLink} disabled={disabled} />
       </fieldset>
 
@@ -93,4 +98,80 @@ export function ConfigFields({ config, disabled, uploadImage }: Props) {
       </fieldset>
     </div>
   );
+}
+
+const CHOICES = [
+  { value: "", label: "Match logo" },
+  { value: "#ffffff", label: "White" },
+  { value: "none", label: "No box" },
+  { value: "custom", label: "Pick a colour" },
+] as const;
+
+/**
+ * The box behind the logo on the review page. "Match logo" uses the logo's own
+ * edge colour, so a logo on a black square doesn't get a white border.
+ */
+function LogoBackground({ logoUrl, edge, initial }: { logoUrl: string; edge: string; initial: string }) {
+  const [value, setValue] = useState(initial);
+  const [custom, setCustom] = useState(/^#/.test(initial) && initial !== "#ffffff" ? initial : "#000000");
+  const choice = value === "" || value === "none" || value === "#ffffff" ? value : "custom";
+  const saved = choice === "custom" ? custom : value;
+  const backdrop = logoBackdrop({ logoBackground: saved, logoEdge: edge });
+  return (
+    <div className="space-y-2">
+      <input type="hidden" name="logoBackground" value={saved} />
+      <p className="label">Box behind the logo</p>
+      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Box behind the logo">
+        {CHOICES.map((c) => (
+          <button
+            key={c.label}
+            type="button"
+            role="radio"
+            aria-checked={choice === c.value}
+            onClick={() => setValue(c.value === "custom" ? custom : c.value)}
+            className={`t-small inline-flex items-center gap-2 rounded-full border px-3 py-1.5 font-medium ${
+              choice === c.value ? "border-ink bg-ink text-white" : "border-border bg-bg-subtle text-fg hover:border-fg-tertiary"
+            }`}
+          >
+            {c.value === "" ? <Swatch color={edge || "#ffffff"} /> : c.value === "#ffffff" ? <Swatch color="#ffffff" /> : c.value === "custom" ? <Swatch color={custom} /> : null}
+            {c.label}
+          </button>
+        ))}
+        {choice === "custom" ? (
+          <input
+            type="color"
+            aria-label="Box colour"
+            value={custom}
+            onChange={(e) => {
+              setCustom(e.target.value);
+              setValue(e.target.value);
+            }}
+            className="h-8 w-12 cursor-pointer rounded-md border border-border bg-transparent"
+          />
+        ) : null}
+      </div>
+      {logoUrl ? (
+        <div className="flex items-center gap-4 rounded-xl bg-[#14161f] p-4">
+          <div className={`inline-flex items-center justify-center ${backdrop ? "rounded-2xl px-4 py-2.5" : ""}`} style={backdrop ? { backgroundColor: backdrop } : undefined}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- preview of the logo at any address */}
+            <img src={logoUrl} alt="" className={`h-auto max-h-16 w-auto max-w-[180px] object-contain ${backdrop ? "" : "rounded-lg"}`} />
+          </div>
+          <p className="t-small text-white/60">Preview on the review page</p>
+        </div>
+      ) : null}
+      <p className="t-small text-fg-tertiary">
+        {choice === ""
+          ? edge
+            ? "Uses your logo's own background colour, so there is no white border."
+            : "Your logo has no solid background, so it sits on white. Transparent logo with light text? Pick a dark colour."
+          : choice === "none"
+            ? "The logo sits straight on the dark page. Best for transparent logos with light colours."
+            : "Shown behind your logo on the review page."}
+      </p>
+    </div>
+  );
+}
+
+function Swatch({ color }: { color: string }) {
+  return <span className="inline-block size-3.5 rounded-full border border-black/15" style={{ backgroundColor: color }} aria-hidden />;
 }

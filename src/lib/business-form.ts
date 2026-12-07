@@ -50,6 +50,8 @@ export function configFromForm(fd: FormData, current: BusinessConfig): BusinessC
   ].filter((s): s is { type: string; url: string } => !!s);
   const reviewAppLink = rest.reviewLink === current.reviewLink ? current.reviewAppLink : "";
   // The edge colour belongs to the old logo; the save action works it out again for a new one.
-  const logoEdge = rest.companyLogoUrl === (current.companyLogoUrl ?? "") ? current.logoEdge : "";
+  // An uploaded logo brings its original background colour from the upload.
+  const sentEdge = str(fd, "logoEdge").toLowerCase();
+  const logoEdge = rest.companyLogoUrl === (current.companyLogoUrl ?? "") ? current.logoEdge : /^#[0-9a-f]{6}$/.test(sentEdge) ? sentEdge : "";
   return { ...current, ...rest, reviewAppLink, logoEdge, companyLogoUrl: rest.companyLogoUrl || null, voucherImageUrl: rest.voucherImageUrl || null, socialLinks };
 }

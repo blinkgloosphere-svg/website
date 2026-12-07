@@ -101,7 +101,7 @@ export function ConfigFields({ config, disabled, uploadImage }: Props) {
 }
 
 const CHOICES = [
-  { value: "", label: "Match logo" },
+  { value: "", label: "Logo's own colour" },
   { value: "#ffffff", label: "White" },
   { value: "none", label: "No box" },
   { value: "custom", label: "Pick a colour" },
@@ -120,6 +120,7 @@ function LogoBackground({ logoUrl, edge, initial }: { logoUrl: string; edge: str
   return (
     <div className="space-y-2">
       <input type="hidden" name="logoBackground" value={saved} />
+      <input type="hidden" name="logoEdge" value={edge} />
       <p className="label">Box behind the logo</p>
       <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Box behind the logo">
         {CHOICES.map((c) => (
@@ -162,7 +163,7 @@ function LogoBackground({ logoUrl, edge, initial }: { logoUrl: string; edge: str
       <p className="t-small text-fg-tertiary">
         {choice === ""
           ? edge
-            ? "Uses your logo's own background colour, so there is no white border."
+            ? "Uses your logo's original background colour. The logo's background is see-through, so any colour fits without a border."
             : "Your logo has no solid background, so it sits on white. Transparent logo with light text? Pick a dark colour."
           : choice === "none"
             ? "The logo sits straight on the dark page. Best for transparent logos with light colours."

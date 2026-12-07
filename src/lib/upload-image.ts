@@ -16,12 +16,17 @@ export async function storeBusinessImage(businessId: string, kind: "logo" | "vou
     const path = `${businessId}/${kind}-${Date.now()}.${ext}`;
     const db = createServiceClient();
     const bytes = Buffer.from(await file.arrayBuffer());
-    const { error } = await db.storage.from("logos").upload(path, bytes, { contentType: file.type, upsert: true });
+    // A logo on a solid square gets that square cut out, so any box colour fits it.
+    let cut: { png: Buffer; edge: string } | null = null;
+    if (kind === "logo" && ext !== "svg") {
+      const { cutOutBackground } = await import("@/lib/logo-color");
+      cut = await cutOutBackground(bytes).catch(() => null);
+    }
+    const stored = cut ? { path: `${businessId}/logo-cut-${Date.now()}.png`, body: cut.png, type: "image/png" } : { path, body: bytes, type: file.type };
+    const { error } = await db.storage.from("logos").upload(stored.path, stored.body, { contentType: stored.type, upsert: true });
     if (error) return { ok: false, error: error.message };
-    const url = db.storage.from("logos").getPublicUrl(path).data.publicUrl;
-    if (kind !== "logo") return { ok: true, url };
-    const { logoEdgeColor } = await import("@/lib/logo-color");
-    return { ok: true, url, edge: await logoEdgeColor(bytes).catch(() => "") };
+    const url = db.storage.from("logos").getPublicUrl(stored.path).data.publicUrl;
+    return kind === "logo" ? { ok: true, url, edge: cut?.edge ?? "" } : { ok: true, url };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "Upload failed." };
   }
